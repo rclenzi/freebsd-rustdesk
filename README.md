@@ -74,6 +74,7 @@ same, so anybody can compare it with `distinfo`.
 - The graphics card compresses and decompresses the video with VA-API, through
   the FFmpeg of the ports.  The processor does it when the card cannot be used,
   for example because the user is not in the group `video`.
+- The camera comes from webcamd(8), through the interface of Video4Linux.
 - The command line of the program comes from sysctl(3): the standard library of
   Rust does not give it to a library, which is what RustDesk is.
 - An rc(8) script for unattended access is included and disabled.  It is
@@ -85,12 +86,14 @@ same, so anybody can compare it with `distinfo`.
   Wayland: mouse, keyboard, clipboard, files, sound, colors, and video from the
   graphics card and from the processor.
 - Controlling a Windows computer, with the video in H.265.
-- Being controlled from another computer, with an earlier revision of the port.
+- Between two sessions on X11: several monitors, the remote terminal, TCP
+  tunnels, voice calls, recording, chat, two-factor authentication, a private
+  server with its relay, and the whiteboard, which needs a compositor.
+- Being controlled from a phone on GNOME with Wayland, and showing the camera.
 - An Intel card, which compresses in H.264 and decompresses H.264 and H.265.
 
 Not tested: other versions of FreeBSD, desktops other than GNOME, cards that are
-not from Intel, several monitors, the remote terminal, TCP tunnels, the camera,
-voice calls, recording, chat, two-factor authentication and the whiteboard.
+not from Intel, and connections from another network.
 
 ## Credits
 
