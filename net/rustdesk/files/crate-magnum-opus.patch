@@ -1,0 +1,17 @@
+--- build.rs.orig
++++ build.rs
+@@ -10,7 +10,13 @@
+             "unable to find '{name}' development headers with pkg-config (feature linux-pkg-config is enabled).
+             try installing '{name}-dev' from your system package manager.").as_str());
+ 
+-    lib.include_paths
++    // The .pc file names include/opus, but the header is included as
++    // <opus/opus_multistream.h>, whose prefix may not be a default directory.
++    let parents = lib
++        .include_paths
++        .iter()
++        .filter_map(|dir| dir.parent().map(Path::to_path_buf));
++    lib.include_paths.iter().cloned().chain(parents).collect()
+ }
+ 
+ #[cfg(not(all(any(target_os = "linux", target_os = "freebsd"), feature = "linux-pkg-config")))]

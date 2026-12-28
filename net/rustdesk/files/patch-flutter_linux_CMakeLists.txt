@@ -1,0 +1,14 @@
+flutter: keep the build directory out of the plugins
+
+--- flutter/linux/CMakeLists.txt.orig	2026-12-27 13:26:03 UTC
++++ flutter/linux/CMakeLists.txt
+@@ -15,6 +15,9 @@ cmake_policy(SET CMP0063 NEW)
+ 
+ # Load bundled libraries from the lib/ directory relative to the binary.
+ set(CMAKE_INSTALL_RPATH "$ORIGIN/lib")
++# The plugins are installed as they are linked.  Do not leave the directory of
++# the build in them.
++set(CMAKE_SKIP_BUILD_RPATH TRUE)
+ 
+ # Root filesystem for cross-building.
+ if(FLUTTER_TARGET_PLATFORM_SYSROOT)

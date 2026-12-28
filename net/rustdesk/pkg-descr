@@ -1,0 +1,8 @@
+RustDesk is a remote desktop application.  It shows and controls the desktop
+of another computer, or lets another computer control this one, with video,
+sound, keyboard, mouse, clipboard and file transfer.  Connections are
+encrypted and go through the public servers of the project, through a server
+of your own or directly to the other computer.
+
+This package shares a graphical session that is already open, on X11 or on
+Wayland.  The service for unattended access is experimental and disabled.

@@ -1,0 +1,162 @@
+--- src/constants.rs.orig
++++ src/constants.rs
+@@ -3,6 +3,7 @@
+ /// Values correspond to [/usr/include/linux/input-event-codes.h](https://github.com/torvalds/linux/blob/master/include/uapi/linux/input-event-codes.h)
+ ///
+ /// This is implemented as a newtype around the u16 "type" field of `libc::input_event`.
++use crate::libc;
+ #[derive(Copy, Clone, PartialEq, Eq)]
+ pub struct EventType(pub u16);
+ 
+--- src/freebsd.rs.orig
++++ src/freebsd.rs
+@@ -0,0 +1,85 @@
++//! What the libc crate does not declare of `<dev/evdev/input.h>`, `<dev/evdev/uinput.h>` and
++//! `<dev/evdev/input-event-codes.h>`.  FreeBSD has the interface of Linux.
++#![allow(non_camel_case_types)]
++
++use ::libc::c_char;
++
++pub const INPUT_PROP_CNT: usize = 0x20;
++pub const EV_CNT: usize = 0x20;
++pub const KEY_CNT: usize = 0x300;
++pub const REL_CNT: usize = 0x10;
++pub const ABS_CNT: usize = 0x40;
++pub const SW_CNT: usize = 0x12;
++pub const MSC_CNT: usize = 0x08;
++pub const LED_CNT: usize = 0x10;
++pub const SND_CNT: usize = 0x08;
++pub const UINPUT_MAX_NAME_SIZE: usize = 80;
++
++#[repr(C)]
++#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
++pub struct input_id {
++    pub bustype: u16,
++    pub vendor: u16,
++    pub product: u16,
++    pub version: u16,
++}
++
++#[repr(C)]
++#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
++pub struct input_keymap_entry {
++    pub flags: u8,
++    pub len: u8,
++    pub index: u16,
++    pub keycode: u32,
++    pub scancode: [u8; 32],
++}
++
++#[repr(C)]
++#[derive(Clone, Copy, Debug)]
++pub struct uinput_setup {
++    pub id: input_id,
++    pub name: [c_char; UINPUT_MAX_NAME_SIZE],
++    pub ff_effects_max: u32,
++}
++
++#[repr(C)]
++#[derive(Clone, Copy, Debug)]
++pub struct ff_trigger {
++    pub button: u16,
++    pub interval: u16,
++}
++
++#[repr(C)]
++#[derive(Clone, Copy, Debug)]
++pub struct ff_replay {
++    pub length: u16,
++    pub delay: u16,
++}
++
++#[repr(C)]
++#[derive(Clone, Copy, Debug)]
++pub struct ff_effect {
++    pub type_: u16,
++    pub id: i16,
++    pub direction: u16,
++    pub trigger: ff_trigger,
++    pub replay: ff_replay,
++    /// A union with a pointer in its largest member.
++    #[cfg(target_pointer_width = "64")]
++    pub u: [u64; 4],
++    #[cfg(target_pointer_width = "32")]
++    pub u: [u32; 7],
++}
++
++// The sizes are part of the ioctl(2) request codes.
++#[cfg(target_pointer_width = "64")]
++const _: () = {
++    use std::mem::size_of;
++
++    assert!(size_of::<input_id>() == 8);
++    assert!(size_of::<input_keymap_entry>() == 40);
++    assert!(size_of::<uinput_setup>() == 92);
++    assert!(size_of::<ff_effect>() == 48);
++    assert!(size_of::<::libc::input_absinfo>() == 24);
++    assert!(size_of::<::libc::input_event>() == 24);
++};
+--- src/inputid.rs.orig
++++ src/inputid.rs
+@@ -1,3 +1,4 @@
++use crate::libc;
+ use std::fmt;
+ 
+ #[derive(Clone)]
+--- src/lib.rs.orig
++++ src/lib.rs
+@@ -89,11 +89,20 @@
+ #![cfg(unix)]
+ 
+ // has to be first for its macro
++/// The libc crate, completed for FreeBSD.
++mod libc {
++    #[cfg(target_os = "freebsd")]
++    pub use crate::freebsd::*;
++    pub use ::libc::*;
++}
++
+ #[macro_use]
+ mod attribute_set;
+ 
+ mod constants;
+ mod device_state;
++#[cfg(target_os = "freebsd")]
++mod freebsd;
+ mod inputid;
+ pub mod raw_stream;
+ mod scancodes;
+--- src/raw_stream.rs.orig
++++ src/raw_stream.rs
+@@ -1,3 +1,4 @@
++use crate::libc;
+ use std::fs::{File, OpenOptions};
+ use std::io::Write;
+ use std::mem::MaybeUninit;
+--- src/scancodes.rs.orig
++++ src/scancodes.rs
+@@ -3,6 +3,7 @@
+ /// Values correspond to [/usr/include/linux/input-event-codes.h](https://github.com/torvalds/linux/blob/master/include/uapi/linux/input-event-codes.h)
+ ///
+ /// Each associated constant for this struct represents a distinct key.
++use crate::libc;
+ #[derive(Copy, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+ #[repr(transparent)]
+ pub struct Key(pub u16);
+--- src/sys.rs.orig
++++ src/sys.rs
+@@ -1,3 +1,4 @@
++use crate::libc;
+ use libc::c_int;
+ use libc::{ff_effect, input_absinfo, input_id, input_keymap_entry, uinput_setup};
+ // use libc::{
+--- src/uinput.rs.orig
++++ src/uinput.rs
+@@ -2,6 +2,7 @@
+ //!
+ //! This is quite useful when testing/debugging devices, or synchronization.
+ 
++use crate::libc;
+ use crate::constants::EventType;
+ use crate::inputid::{BusType, InputId};
+ use crate::{

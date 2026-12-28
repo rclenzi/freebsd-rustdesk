@@ -1,0 +1,40 @@
+#!/bin/sh
+
+# PROVIDE: rustdesk
+# REQUIRE: LOGIN dbus
+# KEYWORD: shutdown
+
+# Add the following line to /etc/rc.conf to accept connections to this computer
+# from the start of the system, and not only while somebody has RustDesk open:
+#
+# rustdesk_enable="YES"
+
+. /etc/rc.subr
+
+name=rustdesk
+desc="RustDesk remote desktop service"
+rcvar=rustdesk_enable
+
+load_rc_config $name
+
+: ${rustdesk_enable:="NO"}
+
+pidfile="/var/run/${name}.pid"
+procname="%%PREFIX%%/bin/${name}"
+command="/usr/sbin/daemon"
+command_args="-f -p ${pidfile} ${procname} --service"
+# The settings are in the home directory of root, which is not that of rc(8).
+rustdesk_env="HOME=/root PATH=${PATH}:%%PREFIX%%/sbin:%%PREFIX%%/bin \
+    PULSE_LATENCY_MSEC=60 PIPEWIRE_LATENCY=1024/48000 ${rustdesk_env}"
+# With any other signal the service leaves the programs that it started.
+sig_stop="INT"
+stop_postcmd="${name}_poststop"
+
+# These belong to the service, but it does not wait for them.
+rustdesk_poststop()
+{
+	pkill -f "^%%PREFIX%%/lib/${name}/${name} --(cm|server|tray)"
+	return 0
+}
+
+run_rc_command "$1"

@@ -1,0 +1,15 @@
+freebsd: replace loginctl and /proc
+
+--- libs/clipboard/Cargo.toml.orig	2026-12-27 13:26:03 UTC
++++ libs/clipboard/Cargo.toml
+@@ -46,6 +46,10 @@ x11-clipboard = {git="https://github.com/clslaid/x11-clipboard", branch = "feat/
+ x11rb =  {version = "0.12", features = ["all-extensions"], optional = true}
+ fuser = {git="https://github.com/rustdesk-org/fuser", branch = "refact/tag-0.16.0-cargo-1.75.0", default-features = false, optional = true}
+ 
++# The pure Rust mount code calls fusermount, which FreeBSD does not have.
++[target.'cfg(target_os = "freebsd")'.dependencies]
++fuser = {git="https://github.com/rustdesk-org/fuser", branch = "refact/tag-0.16.0-cargo-1.75.0", default-features = false, features = ["libfuse"], optional = true}
++
+ [target.'cfg(target_os = "macos")'.dependencies]
+ cacao = {git="https://github.com/clslaid/cacao", branch = "feat/set-file-urls", optional = true}
+ # Use `relax-void-encoding`, as that allows us to pass `c_void` instead of implementing `Encode` correctly for `&CGImageRef`

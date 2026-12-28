@@ -1,0 +1,45 @@
+freebsd: replace loginctl and /proc
+freebsd: use the OpenSSL of the system
+
+--- Cargo.lock.orig	2026-12-27 13:26:03 UTC
++++ Cargo.lock
+@@ -655,6 +655,7 @@ dependencies = [
+  "anyhow",
+  "backtrace",
+  "bytes",
++ "dbus",
+  "filetime",
+  "hbb_common",
+  "lazy_static",
+@@ -2989,6 +2990,7 @@ dependencies = [
+  "memchr",
+  "nix 0.29.0",
+  "page_size",
++ "pkg-config",
+  "smallvec",
+  "zerocopy 0.8.26",
+ ]
+@@ -5687,15 +5689,6 @@ version = "0.1.5"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "ff011a302c396a5197692431fc1948019154afc178baf7d8e37367442a4601cf"
+ 
+-[[package]]
+-name = "openssl-src"
+-version = "300.5.3+3.5.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "dc6bad8cd0233b63971e232cc9c5e83039375b8586d2312f31fda85db8f888c2"
+-dependencies = [
+- "cc",
+-]
+-
+ [[package]]
+ name = "openssl-sys"
+ version = "0.9.104"
+@@ -5704,7 +5697,6 @@ checksum = "45abf306cbf99debc8195b66b7346498d7b10c210de50418b5ccd7ceba08c741"
+ dependencies = [
+  "cc",
+  "libc",
+- "openssl-src",
+  "pkg-config",
+  "vcpkg",
+ ]

@@ -1,0 +1,68 @@
+--- src/unix/freebsd/system.rs.orig
++++ src/unix/freebsd/system.rs
+@@ -11,8 +11,8 @@
+ 
+ use crate::sys::cpu::{physical_core_count, CpusWrapper};
+ use crate::sys::utils::{
+-    self, boot_time, c_buf_to_string, from_cstr_array, get_sys_value, get_sys_value_by_name,
+-    get_system_info, init_mib,
++    self, boot_time, c_buf_to_string, get_sys_value, get_sys_value_by_name, get_system_info,
++    init_mib, kvm_strings,
+ };
+ 
+ use libc::c_int;
+@@ -282,7 +282,7 @@
+     ) {
+         {
+             let proc_inner = &mut proc_.inner;
+-            proc_inner.cmd = from_cstr_array(libc::kvm_getargv(kd, kproc, 0) as _);
++            proc_inner.cmd = kvm_strings(libc::kvm_getargv, kd, kproc);
+             self.system_info.get_proc_missing_info(kproc, proc_inner);
+             if !proc_inner.cmd.is_empty() {
+                 // First, we try to retrieve the name from the command line.
+@@ -302,7 +302,7 @@
+                 // possible.
+                 proc_inner.name = c_buf_to_string(&kproc.ki_comm).unwrap_or_default();
+             }
+-            proc_inner.environ = from_cstr_array(libc::kvm_getenvv(kd, kproc, 0) as _);
++            proc_inner.environ = kvm_strings(libc::kvm_getenvv, kd, kproc);
+         }
+         self.process_list.insert(proc_.inner.pid, proc_);
+     }
+--- src/unix/freebsd/utils.rs.orig
++++ src/unix/freebsd/utils.rs
+@@ -6,6 +6,7 @@
+ use std::collections::HashMap;
+ use std::ffi::CStr;
+ use std::mem;
++use std::sync::{Mutex, PoisonError};
+ use std::time::SystemTime;
+ 
+ /// This struct is used to switch between the "old" and "new" every time you use "get_mut".
+@@ -230,7 +231,25 @@
+     }
+ }
+ 
+-pub(crate) unsafe fn from_cstr_array(ptr: *const *const c_char) -> Vec<String> {
++type KvmGetStrings =
++    unsafe extern "C" fn(*mut libc::kvm_t, *const libc::kinfo_proc, c_int) -> *mut *mut c_char;
++
++/// Calls `kvm_getargv` or `kvm_getenvv` and copies the strings.
++///
++/// Both return static buffers of libkvm, which all the threads share even when
++/// each one has its own `kvm_t`: the lock is held until the strings are copied.
++pub(crate) unsafe fn kvm_strings(
++    get: KvmGetStrings,
++    kd: *mut libc::kvm_t,
++    kproc: &libc::kinfo_proc,
++) -> Vec<String> {
++    static BUFFERS: Mutex<()> = Mutex::new(());
++
++    let _guard = BUFFERS.lock().unwrap_or_else(PoisonError::into_inner);
++    from_cstr_array(get(kd, kproc, 0) as _)
++}
++
++unsafe fn from_cstr_array(ptr: *const *const c_char) -> Vec<String> {
+     if ptr.is_null() {
+         return Vec::new();
+     }

@@ -1,0 +1,15 @@
+Look for getuid(2) in the process, which has the C library of any system.  The
+file of the one of Linux does not exist in FreeBSD, and without the user the
+remote window does not connect to the session bus to keep the screen on.
+
+--- lib/src/getuid_linux.dart.orig
++++ lib/src/getuid_linux.dart
+@@ -10,7 +10,7 @@
+     throw 'Unable to determine UID on this system';
+   }
+ 
+-  final dylib = DynamicLibrary.open('libc.so.6');
++  final dylib = DynamicLibrary.process();
+   final getuidP = dylib.lookupFunction<_GetuidC, _GetuidDart>('getuid');
+   return getuidP();
+ }

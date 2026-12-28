@@ -1,0 +1,31 @@
+[
+{ type: install
+  message: <<EOM
+On Wayland, the desktop asks for permission to share the screen when somebody
+connects for the first time, and the permission lasts until RustDesk is closed.
+This needs PipeWire running in the session and the backend of
+xdg-desktop-portal for the desktop, for example x11/xdg-desktop-portal-gnome.
+
+A service accepts connections from the start of the system, and not only while
+somebody has RustDesk open.  It is experimental on FreeBSD and runs as root.
+To try it, use the button of the application that starts it, or:
+
+	# sysrc rustdesk_enable=YES
+	# service rustdesk start
+
+To compress and decompress the video on the graphics card, install its VA-API
+driver, for example multimedia/libva-intel-media-driver, and add the users to
+the group video.
+
+To copy and paste files between the computers, users must be able to mount
+FUSE file systems:
+
+	# sysrc kld_list+=fusefs
+	# kldload fusefs
+	# sysctl vfs.usermount=1
+
+Add vfs.usermount=1 to /etc/sysctl.conf to keep it after a reboot.  Everything
+else works without these settings.
+EOM
+}
+]

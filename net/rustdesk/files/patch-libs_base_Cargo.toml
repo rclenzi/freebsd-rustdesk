@@ -1,0 +1,11 @@
+freebsd: replace loginctl and /proc
+
+--- libs/base/Cargo.toml.orig	2026-12-27 13:26:03 UTC
++++ libs/base/Cargo.toml
+@@ -55,3 +55,6 @@ sctk = { package = "smithay-client-toolkit", version = "0.20.0", default-feature
+     "calloop",
+ ] }
+ users = { version = "0.11" }
++
++[target.'cfg(target_os = "freebsd")'.dependencies]
++dbus = "0.9"

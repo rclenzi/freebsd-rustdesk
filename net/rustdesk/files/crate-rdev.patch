@@ -1,0 +1,16 @@
+--- Cargo.toml.orig
++++ Cargo.toml
+@@ -34,10 +34,12 @@
+ core-graphics = {version = "0.22.3", features = ["highsierra"]}
+ dispatch = "0.2"
+ 
+-[target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
++[target.'cfg(target_os = "linux")'.dependencies]
+ epoll = {version = "4.1.0"}
+ # evdev-rs = {version = "0.6.0"}
+ inotify = {version = "0.10.0", default-features = false}
++
++[target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
+ libc = "0.2"
+ x11 = {version = "2.18", features = ["xlib", "xrecord", "xinput"]}
+ mio = {version = "0.8.4", features = ["os-poll", "os-ext"]}
