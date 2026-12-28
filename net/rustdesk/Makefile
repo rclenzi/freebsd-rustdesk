@@ -1,6 +1,6 @@
 PORTNAME=	rustdesk
 DISTVERSION=	1.5.5
-PORTREVISION=	2
+PORTREVISION=	3
 CATEGORIES=	net
 MASTER_SITES=	https://github.com/rclenzi/freebsd-rustdesk/releases/download/v${DISTVERSION}/:dart
 DISTFILES=	rustdesk-${DISTVERSION}-dart.tar.xz:dart
@@ -18,6 +18,7 @@ ONLY_FOR_ARCHS_REASON=	devel/flutter is only available for it
 BUILD_DEPENDS=	ffnvcodec-headers>0:multimedia/ffnvcodec-headers \
 		flutter>=3.50.4_2:devel/flutter \
 		git:devel/git \
+		v4l_compat>0:multimedia/v4l_compat \
 		wayland-protocols>0:graphics/wayland-protocols
 LIB_DEPENDS=	libaom.so:multimedia/aom \
 		libavcodec.so:multimedia/ffmpeg \
@@ -56,7 +57,8 @@ CARGO_FEATURES=	flutter hwcodec linux-pkg-config unix-file-copy-paste
 CARGO_INSTALL=	no
 # The library is installed: it must not look for others in the directory of
 # the Rust compiler.
-CARGO_ENV=	CARGO_PROFILE_RELEASE_RPATH=false \
+CARGO_ENV=	BINDGEN_EXTRA_CLANG_ARGS=-I${LOCALBASE}/include \
+		CARGO_PROFILE_RELEASE_RPATH=false \
 		LIBCLANG_PATH=${LLVM_PREFIX}/lib
 # Like cargo does with dependencies, which these are: a new compiler must not
 # stop the build because of a crate that comes from a git repository.
@@ -71,9 +73,9 @@ PLIST_FILES=	bin/rustdesk \
 		share/icons/hicolor/scalable/apps/rustdesk.svg
 
 # Crates with conditions for Linux that also apply to FreeBSD.
-LINUX_CRATES=	arboard hwcodec keepawake magnum-opus muda rdev sciter-rs \
-		system_shutdown tfc tray-icon
-PATCHED_CRATES=	evdev fuser hwcodec magnum-opus rdev sysinfo
+LINUX_CRATES=	arboard hwcodec keepawake magnum-opus muda nokhwa rdev \
+		sciter-rs system_shutdown tfc tray-icon
+PATCHED_CRATES=	evdev fuser hwcodec magnum-opus nokhwa rdev sysinfo v4l
 PATCHED_PUBS=	dbus-0.7.11 toggle_switch-2.3.0
 
 FLUTTER_ENV=	HOME=${WRKDIR} PUB_CACHE=${WRKSRC}/pub-cache CI=true

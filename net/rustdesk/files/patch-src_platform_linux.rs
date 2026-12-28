@@ -1,6 +1,7 @@
 freebsd: replace loginctl and /proc
 freebsd: run as a system service
 freebsd: read the command line of the program with sysctl
+freebsd: unlock the settings with pkexec
 
 --- src/platform/linux.rs.orig	2026-12-27 13:26:03 UTC
 +++ src/platform/linux.rs
@@ -278,7 +279,18 @@ freebsd: read the command line of the program with sysctl
  }
  
  #[link(name = "gtk-3")]
-@@ -2466,7 +2408,7 @@ pub fn change_resolution_directly(name: &str, width: usize, height: usize) -> Re
+@@ -2223,6 +2165,10 @@ pub fn exec_privileged(args: &[&str]) -> ResultType<Child> {
+ */
+ 
+ pub fn check_super_user_permission() -> ResultType<bool> {
++    #[cfg(target_os = "freebsd")]
++    if let Some(succeeded) = polkit::run("true") {
++        return Ok(succeeded);
++    }
+     gtk_sudo::run(vec!["echo"])?;
+     Ok(true)
+ }
+@@ -2466,7 +2412,7 @@ pub fn change_resolution_directly(name: &str, width: usize, height: usize) -> Re
  #[inline]
  pub fn is_xwayland_running(uid: &str) -> bool {
      // Same test as the `pgrep -a Xwayland` this replaces: the process name, not its command line.
@@ -287,7 +299,7 @@ freebsd: read the command line of the program with sysctl
          comm.contains("Xwayland")
      })
  }
-@@ -2759,10 +2701,7 @@ mod desktop {
+@@ -2759,10 +2705,7 @@ mod desktop {
                  return String::new();
              }
  
@@ -299,7 +311,7 @@ freebsd: read the command line of the program with sysctl
                  Ok(output) if output.status.success() => String::from_utf8_lossy(&output.stdout)
                      .trim()
                      .strip_prefix("Display=")
-@@ -2794,7 +2733,7 @@ mod desktop {
+@@ -2794,7 +2737,7 @@ mod desktop {
  
          fn get_xauth_from_xorg(&mut self) {
              if let Ok(output) = run_cmds(&format!(
@@ -308,7 +320,7 @@ freebsd: read the command line of the program with sysctl
                  &self.uid
              )) {
                  for line in output.lines() {
-@@ -2809,9 +2748,11 @@ mod desktop {
+@@ -2809,9 +2752,11 @@ mod desktop {
                              {
                                  self.xauth = v.to_string();
                              } else {
@@ -322,7 +334,7 @@ freebsd: read the command line of the program with sysctl
                                      if home_dir.is_empty() {
                                          if let Some(home) = get_user_home_by_name(&self.username) {
                                              base_dir = home.as_path().to_string_lossy().to_string();
-@@ -2867,9 +2808,13 @@ mod desktop {
+@@ -2867,9 +2812,13 @@ mod desktop {
  
              // fallback to default file name
              if self.xauth.is_empty() {
@@ -339,7 +351,7 @@ freebsd: read the command line of the program with sysctl
                  } else {
                      let username = &self.username;
                      match get_user_home_by_name(username) {
-@@ -3258,6 +3203,7 @@ impl WakeLock {
+@@ -3258,6 +3207,7 @@ impl WakeLock {
      }
  }
  
@@ -347,7 +359,7 @@ freebsd: read the command line of the program with sysctl
  fn has_cmd(cmd: &str) -> bool {
      std::process::Command::new("which")
          .arg(cmd)
-@@ -3267,6 +3213,10 @@ fn has_cmd(cmd: &str) -> bool {
+@@ -3267,6 +3217,10 @@ fn has_cmd(cmd: &str) -> bool {
  }
  
  pub fn run_cmds_privileged(cmds: &str) -> bool {
@@ -358,7 +370,7 @@ freebsd: read the command line of the program with sysctl
      crate::platform::gtk_sudo::run(vec![cmds]).is_ok()
  }
  
-@@ -3320,24 +3270,23 @@ fn switch_service(stop: bool) -> String {
+@@ -3320,24 +3274,23 @@ fn switch_service(stop: bool) -> String {
          let src2 = shell_quote(&format!("{}/{}/{}2.toml", home, config_subdir, app_name0));
          let dst = shell_quote(&format!("/root/{}/", config_subdir));
  
@@ -388,7 +400,7 @@ freebsd: read the command line of the program with sysctl
          Config::set_option("stop-service".into(), "".into());
          return true;
      }
-@@ -3350,15 +3299,13 @@ pub fn uninstall_service(show_new_window: bool, _: bool) -> bool {
+@@ -3350,15 +3303,13 @@ pub fn uninstall_service(show_new_window: bool, _: bool) -> bool {
  
  pub fn install_service() -> bool {
      let _installing = crate::platform::InstallingService::new();
@@ -407,7 +419,7 @@ freebsd: read the command line of the program with sysctl
          Config::set_option("stop-service".into(), "Y".into());
      }
      true
-@@ -3367,9 +3314,7 @@ pub fn install_service() -> bool {
+@@ -3367,9 +3318,7 @@ pub fn install_service() -> bool {
  fn check_if_stop_service() {
      if Config::get_option("stop-service".into()) == "Y" {
          let app_name = crate::get_app_name().to_lowercase();

@@ -17,6 +17,9 @@ To compress and decompress the video on the graphics card, install its VA-API
 driver, for example multimedia/libva-intel-media-driver, and add the users to
 the group video.
 
+To show the camera of this computer to the other side, install and enable
+multimedia/webcamd, and add the users to the group webcamd.
+
 To copy and paste files between the computers, users must be able to mount
 FUSE file systems:
 

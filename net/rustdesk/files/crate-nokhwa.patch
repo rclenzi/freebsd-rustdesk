@@ -1,0 +1,31 @@
+--- src/camera.rs.orig
++++ src/camera.rs
+@@ -434,7 +434,7 @@
+ fn figure_out_auto() -> Option<ApiBackend> {
+     let platform = std::env::consts::OS;
+     let mut cap = ApiBackend::Auto;
+-    if cfg!(feature = "input-v4l") && platform == "linux" {
++    if cfg!(feature = "input-v4l") && (platform == "linux" || platform == "freebsd") {
+         cap = ApiBackend::Video4Linux;
+     } else if cfg!(feature = "input-msmf") && platform == "windows" {
+         cap = ApiBackend::MediaFoundation;
+--- src/query.rs.orig
++++ src/query.rs
+@@ -23,7 +23,7 @@
+ #[must_use]
+ pub fn native_api_backend() -> Option<ApiBackend> {
+     match std::env::consts::OS {
+-        "linux" => Some(ApiBackend::Video4Linux),
++        "linux" | "freebsd" => Some(ApiBackend::Video4Linux),
+         "macos" | "ios" => Some(ApiBackend::AVFoundation),
+         "windows" => Some(ApiBackend::MediaFoundation),
+         _ => None,
+@@ -47,7 +47,7 @@
+         ApiBackend::Auto => {
+             // determine platform
+             match std::env::consts::OS {
+-                "linux" => {
++                "linux" | "freebsd" => {
+                     if cfg!(feature = "input-v4l") && cfg!(any(target_os = "linux", target_os = "freebsd")) {
+                         query(ApiBackend::Video4Linux)
+                     } else if cfg!(feature = "input-opencv") {
