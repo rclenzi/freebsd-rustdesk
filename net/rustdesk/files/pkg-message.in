@@ -5,6 +5,8 @@ On Wayland, the desktop asks for permission to share the screen when somebody
 connects for the first time, and the permission lasts until RustDesk is closed.
 This needs PipeWire running in the session and the backend of
 xdg-desktop-portal for the desktop, for example x11/xdg-desktop-portal-gnome.
+Sway and other desktops based on wlroots need x11/xdg-desktop-portal-wlr 0.9.0
+or later: with older versions the picture does not arrive.
 
 A service accepts connections from the start of the system, and not only while
 somebody has RustDesk open.  It is experimental on FreeBSD and runs as root.

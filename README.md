@@ -77,8 +77,9 @@ same, so anybody can compare it with `distinfo`.
 - The camera comes from webcamd(8), through the interface of Video4Linux.
 - The command line of the program comes from sysctl(3): the standard library of
   Rust does not give it to a library, which is what RustDesk is.
-- An rc(8) script for unattended access is included and disabled.  It is
-  experimental: it has not passed the tests yet, nor has the login screen.
+- An rc(8) script for unattended access is included and disabled.  It also
+  shows the login screen, on X11.  It is experimental: it was only tested in a
+  virtual machine.
 
 ## Tested
 
@@ -91,9 +92,12 @@ same, so anybody can compare it with `distinfo`.
   server with its relay, and the whiteboard, which needs a compositor.
 - Being controlled from a phone on GNOME with Wayland, and showing the camera.
 - An Intel card, which compresses in H.264 and decompresses H.264 and H.265.
+- The service, in a virtual machine with FreeBSD 15.2: sessions on X11 with
+  Openbox and on Wayland with Sway, the start with the system, and logging in
+  from the other side through the login screens of SDDM and LightDM.
 
-Not tested: other versions of FreeBSD, desktops other than GNOME, cards that are
-not from Intel, and connections from another network.
+Not tested: other versions of FreeBSD, other desktops, cards that are not from
+Intel, connections from another network, and the service on a real computer.
 
 ## Credits
 

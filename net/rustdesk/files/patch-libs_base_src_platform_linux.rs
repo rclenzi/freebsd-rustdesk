@@ -1,4 +1,5 @@
 freebsd: replace loginctl and /proc
+freebsd: ask ConsoleKit2 for the sessions
 
 --- libs/base/src/platform/linux.rs.orig	2026-12-27 13:26:03 UTC
 +++ libs/base/src/platform/linux.rs
@@ -8,11 +9,11 @@ freebsd: replace loginctl and /proc
  
 -fn run_loginctl(args: Option<Vec<&str>>) -> std::io::Result<std::process::Output> {
 +#[cfg(target_os = "freebsd")]
-+mod login1;
++mod consolekit;
 +
 +#[cfg(target_os = "freebsd")]
 +pub fn run_loginctl(args: Option<Vec<&str>>) -> std::io::Result<std::process::Output> {
-+    login1::run(&args.unwrap_or_default())
++    consolekit::run(&args.unwrap_or_default())
 +}
 +
 +#[cfg(not(target_os = "freebsd"))]

@@ -1,11 +1,13 @@
 freebsd: run as a system service
+freebsd: give the D-Bus of the session to its server
+freebsd: find the X authorization of any desktop
 
 --- src/platform/linux/user.rs.orig	2026-12-27 13:26:03 UTC
 +++ src/platform/linux/user.rs
-@@ -0,0 +1,150 @@
+@@ -0,0 +1,212 @@
 +//! Programs that the service starts as the user of the session.
 +
-+use super::{get_active_user_id_name, process, ResultType};
++use super::{get_active_user_id_name, process, sleep_millis, ResultType};
 +use hbb_common::{
 +    bail, libc,
 +    users::{get_user_by_uid, os::unix::UserExt, User},
@@ -36,6 +38,37 @@ freebsd: run as a system service
 +    };
 +    let mut command = command_as(&user, std::env::current_exe()?)?;
 +    Ok(Some(command.args(arg).envs(envs).spawn()?))
++}
++
++/// The value of `name` in the newest program of `uid` on `display` with one that `accept` takes,
++/// empty without any.
++pub(super) fn session_variable(
++    uid: &str,
++    display: &str,
++    name: &str,
++    accept: impl Fn(&str) -> bool,
++) -> String {
++    let Ok(uid) = uid.parse() else {
++        return String::new();
++    };
++    // `:0` and `:0.0` are the same.
++    let same_display = |other: &str| other.trim_end_matches(".0") == display.trim_end_matches(".0");
++    // The session can still be starting.
++    for _ in 0..10 {
++        let mut pids = process::owned_pids(Some(uid));
++        // Some programs outlive their session.
++        pids.sort_unstable_by(|a, b| b.cmp(a));
++        let value = pids
++            .into_iter()
++            .filter(|&pid| same_display(&process::environment_variable(pid, "DISPLAY")))
++            .map(|pid| process::environment_variable(pid, name))
++            .find(|value| !value.is_empty() && accept(value));
++        if let Some(value) = value {
++            return value;
++        }
++        sleep_millis(300);
++    }
++    String::new()
 +}
 +
 +/// Runs `program` with the credentials and the directories of `user`, and otherwise with the
@@ -115,6 +148,37 @@ freebsd: run as a system service
 +            let groups = groups_of(&CString::new(name).unwrap(), user.primary_group_id()).unwrap();
 +            let expected = ids(&output(Command::new("id").args(["-G", name])));
 +            assert_eq!(BTreeSet::from_iter(groups), expected, "{name}");
++        }
++    }
++
++    #[test]
++    fn finds_what_the_programs_of_the_display_have() {
++        let start = |display: &str, value: &str| {
++            Command::new("sleep")
++                .arg("30")
++                .env("DISPLAY", display)
++                .env("RUSTDESK_SESSION_TEST", value)
++                .spawn()
++                .unwrap()
++        };
++        let programs = [
++            start(":4321.0", "wanted"),
++            start(":4321", "refused"),
++            start(":4322", "other"),
++        ];
++        let uid = get_current_uid().to_string();
++        let find = |uid: &str, display: &str| {
++            session_variable(uid, display, "RUSTDESK_SESSION_TEST", |value| {
++                value != "refused"
++            })
++        };
++        assert_eq!(find(&uid, ":4321"), "wanted");
++        assert_eq!(find(&uid, ":4322.0"), "other");
++        assert_eq!(find(&uid, ":4323"), "");
++        assert_eq!(find("gdm", ":4321"), "");
++        for mut program in programs {
++            program.kill().unwrap();
++            program.wait().unwrap();
 +        }
 +    }
 +

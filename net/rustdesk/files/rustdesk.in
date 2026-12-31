@@ -33,8 +33,12 @@ stop_postcmd="${name}_poststop"
 # These belong to the service, but it does not wait for them.
 rustdesk_poststop()
 {
-	pkill -f "^%%PREFIX%%/lib/${name}/${name} --(cm|server|tray)"
-	return 0
+	local pids
+
+	pids=$(pgrep -f "^%%PREFIX%%/lib/${name}/${name} --(cm|server|tray)")
+	[ -n "${pids}" ] || return 0
+	kill ${pids} 2>/dev/null
+	wait_for_pids ${pids}
 }
 
 run_rc_command "$1"

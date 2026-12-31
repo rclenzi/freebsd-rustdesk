@@ -1,0 +1,29 @@
+--- src/sys/linux.rs.orig
++++ src/sys/linux.rs
+@@ -12,10 +12,22 @@
+ 
+ use crate::Builder;
+ 
+-#[dbus_proxy(
+-    interface = "org.freedesktop.login1.Manager",
+-    default_service = "org.freedesktop.login1",
+-    default_path = "/org/freedesktop/login1"
++#[cfg_attr(
++    not(target_os = "freebsd"),
++    dbus_proxy(
++        interface = "org.freedesktop.login1.Manager",
++        default_service = "org.freedesktop.login1",
++        default_path = "/org/freedesktop/login1"
++    )
++)]
++// ConsoleKit2 has the same method.
++#[cfg_attr(
++    target_os = "freebsd",
++    dbus_proxy(
++        interface = "org.freedesktop.ConsoleKit.Manager",
++        default_service = "org.freedesktop.ConsoleKit",
++        default_path = "/org/freedesktop/ConsoleKit/Manager"
++    )
+ )]
+ trait Manager {
+     /// Inhibit method

@@ -1,6 +1,6 @@
 PORTNAME=	rustdesk
 DISTVERSION=	1.5.5
-PORTREVISION=	3
+PORTREVISION=	4
 CATEGORIES=	net
 MASTER_SITES=	https://github.com/rclenzi/freebsd-rustdesk/releases/download/v${DISTVERSION}/:dart
 DISTFILES=	rustdesk-${DISTVERSION}-dart.tar.xz:dart
@@ -33,9 +33,11 @@ LIB_DEPENDS=	libaom.so:multimedia/aom \
 		libxkbcommon.so:x11/libxkbcommon \
 		libyuv.so:graphics/libyuv \
 		libzstd.so:archivers/zstd
-# Loaded or executed at run time: input and resolution on X11, the screen on
-# Wayland, the tray icon and the password to control the service.
-RUN_DEPENDS=	xdg-desktop-portal>0:deskutils/xdg-desktop-portal \
+# Loaded or executed at run time: the sessions of the users, input and
+# resolution on X11, the screen on Wayland, the tray icon and the password to
+# control the service.
+RUN_DEPENDS=	consolekit2>0:sysutils/consolekit2 \
+		xdg-desktop-portal>0:deskutils/xdg-desktop-portal \
 		${LOCALBASE}/lib/gstreamer-1.0/libgstpipewire.so:multimedia/pipewire \
 		${LOCALBASE}/lib/libayatana-appindicator3.so:devel/libayatana-appindicator \
 		${LOCALBASE}/lib/libxdo.so:x11/xdotool \
@@ -66,6 +68,8 @@ RUSTFLAGS=	--cap-lints=warn
 # The build of the application takes the library from the source directory.
 CARGO_TARGET_DIR=	${WRKSRC}/target
 
+SUB_FILES=	pkg-message
+
 PLIST_FILES=	bin/rustdesk \
 		share/applications/rustdesk-link.desktop \
 		share/applications/rustdesk.desktop \
@@ -75,7 +79,8 @@ PLIST_FILES=	bin/rustdesk \
 # Crates with conditions for Linux that also apply to FreeBSD.
 LINUX_CRATES=	arboard hwcodec keepawake magnum-opus muda nokhwa rdev \
 		sciter-rs system_shutdown tfc tray-icon
-PATCHED_CRATES=	evdev fuser hwcodec magnum-opus nokhwa rdev sysinfo v4l
+PATCHED_CRATES=	evdev fuser hwcodec keepawake magnum-opus nokhwa \
+		rdev sysinfo v4l
 PATCHED_PUBS=	dbus-0.7.11 toggle_switch-2.3.0
 
 FLUTTER_ENV=	HOME=${WRKDIR} PUB_CACHE=${WRKSRC}/pub-cache CI=true
